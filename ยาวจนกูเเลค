@@ -1,3 +1,96 @@
-Y = บน
-X = ข้าง ซ้าย
-Z = ไปข้างหลัง
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/NICKISBAD/Nick-s-Modded-KAVO-Lib/main/Nick'sModdedKavoLib.lua"))()
+
+local Window = Library.CreateLib("St blockade battlefront", "DarkTheme")
+
+local Tab = Window:NewTab("swap char")
+
+local Section = Tab:NewSection("need reset from infye")
+
+Section:NewLabel("test")
+
+Section:NewButton("Head Captain Of The CCTV", "Test", function()
+
+local args = {
+	"Head Captain Of The CCTV",
+	0
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+end)
+
+Section:NewButton("fred", "p", function()
+
+    local args = {
+	"Big Camera man 3.0",
+	0
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+
+end)
+
+Section:NewButton("dark speaker", "test", function()
+
+    local args = {
+	"Dark Speakerman",
+	3
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+
+end)
+
+Section:NewButton("skill kaijin head cctv", "test", function()
+
+    local args = {
+	{
+		Skill = "Kaijin"
+	}
+}
+game:GetService("ReplicatedStorage"):WaitForChild("HeadCaptainOfCCTVSet"):FireServer(unpack(args))
+
+end)
+Section:NewButton("camera man for 400cen", "test", function()
+
+    local args = {
+	"Camera man",
+	0
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+
+end)
+Section:NewButton("chef clock", "test", function()
+
+    local args = {
+	"Clock Man",
+	0
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+
+end)
+Section:NewButton("skill sepaer carrier", "test", function()
+
+    game:GetService("ReplicatedStorage").SpeakerCarrier:FireServer()
+end)
+Section:NewButton("skill utsm", "test", function()
+
+    game:GetService("ReplicatedStorage").UpgradedTitanSpeakerSwing:FireServer()
+
+end)
+Section:NewButton("free over", "test", function()
+
+    workspace.Living.qoexjsz.Overcharge.OverchargeBool.Value = true
+end)
+
+Section:NewButton("Change mode head cctv normal", "test", function()
+workspace.Living.qoexjsz.ValuesFolder.Mode.Value = "Normal"
+end)
+Section:NewButton("bankai", "test", function()
+workspace.Living.qoexjsz.ValuesFolder.Mode.Value = "Bankai"
+end)
+Section:NewButton("ecn", "test", function()
+
+    local args = {
+	"Espada #1",
+	0
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+
+end)
