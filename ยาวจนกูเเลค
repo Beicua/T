@@ -1,4 +1,4 @@
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/NICKISBAD/Nick-s-Modded-KAVO-Lib/main/Nick'sModdedKavoLib.lua"))()
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
 
 local Window = Library.CreateLib("St blockade battlefront", "DarkTheme")
 
@@ -93,4 +93,78 @@ Section:NewButton("ecn", "test", function()
 }
 game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
 
+end)
+local Tab = Window:NewTab("NO cd")
+Section:NewToggle("Doppelganger", "ToggleInfo", function(state)
+    if state then
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopDoppelganger = true
+
+task.spawn(function()
+    while _G.LoopDoppelganger do
+        for i = 1, 10 do
+            if not _G.LoopDoppelganger then break end
+
+            remote:FireServer({
+                Skill = "Doppelganger"
+            })
+
+            task.wait(2)
+        end
+    end
+end)
+    else
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopDoppelganger = false
+
+task.spawn(function()
+    while _G.LoopDoppelganger do
+        for i = 1, 10 do
+            if not _G.LoopDoppelganger then break end
+
+            remote:FireServer({
+                Skill = "Doppelganger"
+            })
+
+            task.wait(2)
+        end
+    end
+end)
+    end
+end)
+
+Section:NewToggle("BlisteringBlades", "ToggleInfo", function(state)
+    if state then
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopBlisteringBlades = true
+
+task.spawn(function()
+    while _G.LoopBlisteringBlades do
+        for i = 1, 10 do
+            if not _G.LoopBlisteringBlades then break end
+
+            remote:FireServer({
+                Skill = "BlisteringBlades"
+            })
+            task.wait(0.1)
+        end
+    end
+end)
+    else
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopBlisteringBlades = false
+
+task.spawn(function()
+    while _G.LoopBlisteringBlades do
+        for i = 1, 10 do
+            if not _G.LoopBlisteringBlades then break end
+
+            remote:FireServer({
+                Skill = "BlisteringBlades"
+            })
+            task.wait(0.1)
+        end
+    end
+end)
+    end
 end)
