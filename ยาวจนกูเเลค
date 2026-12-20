@@ -8,11 +8,11 @@ local Section = Tab:NewSection("need reset from infye")
 
 Section:NewLabel("test")
 
-Section:NewButton("Head Captain Of The CCTV", "Test", function()
+Section:NewButton("Head Captain wild hunt", "Test", function()
 
 local args = {
 	"Head Captain Of The CCTV",
-	0
+	1
 }
 game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
 end)
