@@ -220,8 +220,33 @@ end)
     end
 end)
 
+Section:NewToggle("auto ready", "ToggleInfo", function(state)
+    if state then
+        local remote = game:GetService("ReplicatedStorage").GetReadyRemote
+_G.LoopGetReady = true
+
+task.spawn(function()
+    while _G.LoopGetReady do
+        remote:FireServer("1", true)
+        task.wait(1)
+    end
+end)
+    else
+        local remote = game:GetService("ReplicatedStorage").GetReadyRemote
+_G.LoopGetReady = false
+
+task.spawn(function()
+    while _G.LoopGetReady do
+        remote:FireServer("1", true)
+        task.wait(1)
+    end
+end)
+    end
+end)
+
 Section:NewButton("leave wave", "test", function()
 
     game:GetService("ReplicatedStorage").ReturnToLobby:FireServer()
 	
 end)
+
