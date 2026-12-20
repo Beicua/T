@@ -171,3 +171,51 @@ task.spawn(function()
 end)
     end
 end)
+
+Section:NewToggle("auto boss rush", "ToggleInfo", function(state)
+    if state then
+        _G.LoopBossRush = true
+
+task.spawn(function()
+    while _G.LoopBossRush do
+        game:GetService("ReplicatedStorage").Vote:FireServer("BossRush")
+        task.wait(0.1)
+    end
+end)
+    else
+        _G.LoopBossRush = false
+
+task.spawn(function()
+    while _G.LoopBossRush do
+        game:GetService("ReplicatedStorage").Vote:FireServer("BossRush")
+        task.wait(0.1)
+    end
+end)
+    end
+end)
+
+Section:NewToggle("dodge", "ToggleInfo", function(state)
+    if state then
+        _G.LoopTeleport = true
+
+task.spawn(function()
+    while _G.LoopTeleport do
+        game:GetService("ReplicatedStorage").PrimeraEspadaSet:FireServer({
+            Skill = "Teleport"
+        })
+        task.wait(0.1)
+    end
+end)
+    else
+        _G.LoopTeleport = false
+
+task.spawn(function()
+    while _G.LoopTeleport do
+        game:GetService("ReplicatedStorage").PrimeraEspadaSet:FireServer({
+            Skill = "Teleport"
+        })
+        task.wait(0.1)
+    end
+end)
+    end
+end)
