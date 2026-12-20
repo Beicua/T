@@ -95,6 +95,9 @@ game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServ
 
 end)
 local Tab = Window:NewTab("NO cd")
+
+local Section = Tab:NewSection("beta")
+
 Section:NewToggle("Doppelganger", "ToggleInfo", function(state)
     if state then
         local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
