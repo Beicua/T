@@ -85,10 +85,10 @@ end)
 Section:NewButton("bankai", "test", function()
 workspace.Living.qoexjsz.ValuesFolder.Mode.Value = "Bankai"
 end)
-Section:NewButton("ecn", "test", function()
+Section:NewButton("p epd", "test", function()
 
     local args = {
-	"Espada #1",
+	"Primera Espada",
 	0
 }
 game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
