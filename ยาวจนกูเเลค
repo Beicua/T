@@ -219,3 +219,9 @@ task.spawn(function()
 end)
     end
 end)
+
+Section:NewButton("leave wave", "test", function()
+
+    game:GetService("ReplicatedStorage").ReturnToLobby:FireServer()
+	
+end)
