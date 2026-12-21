@@ -302,7 +302,7 @@ task.spawn(function()
         remote:FireServer({
             Skill = "SlayTheHeaven"
         })
-        task.wait(2)
+        task.wait(1)
     end
 end)
     else
@@ -314,7 +314,7 @@ task.spawn(function()
         remote:FireServer({
             Skill = "SlayTheHeaven"
         })
-        task.wait(2)
+        task.wait(1)
     end
 end)
     end
