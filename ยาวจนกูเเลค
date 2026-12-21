@@ -292,6 +292,34 @@ end)
     end
 end)
 
+Section:NewToggle("Slayheven", "ToggleInfo", function(state)
+    if state then
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopSlayTheHeaven = true
+
+task.spawn(function()
+    while _G.LoopSlayTheHeaven do
+        remote:FireServer({
+            Skill = "SlayTheHeaven"
+        })
+        task.wait(2)
+    end
+end)
+    else
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopSlayTheHeaven = false
+
+task.spawn(function()
+    while _G.LoopSlayTheHeaven do
+        remote:FireServer({
+            Skill = "SlayTheHeaven"
+        })
+        task.wait(2)
+    end
+end)
+    end
+end)
+
 Section:NewButton("leave wave", "test", function()
 
     game:GetService("ReplicatedStorage").ReturnToLobby:FireServer()
