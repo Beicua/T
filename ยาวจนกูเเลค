@@ -1,366 +1,518 @@
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+local LocalPlayer = Players.LocalPlayer
 
-local Window = Library.CreateLib("St blockade battlefront", "DarkTheme")
+-- ลบ UI เก่าหากรันซ้ำ
+if CoreGui:FindFirstChild("STBlockadeOrbitalUI") then
+    CoreGui.STBlockadeOrbitalUI:Destroy()
+end
 
-local Tab = Window:NewTab("swap char")
-
-local Section = Tab:NewSection("need reset from infye")
-
-Section:NewLabel("test")
-
-Section:NewButton("Head Captain wild hunt", "Test", function()
-
-local args = {
-	"Head Captain Of The CCTV",
-	1
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-end)
-
-Section:NewButton("fred", "p", function()
-
-    local args = {
-	"Big Camera man 3.0",
-	0
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-
-end)
-
-Section:NewButton("dark speaker", "test", function()
-
-    local args = {
-	"Dark Speakerman",
-	3
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-
-end)
-
-Section:NewButton("skill kaijin head cctv", "test", function()
-
-    local args = {
-	{
-		Skill = "Kaijin"
-	}
-}
-game:GetService("ReplicatedStorage"):WaitForChild("HeadCaptainOfCCTVSet"):FireServer(unpack(args))
-
-end)
-Section:NewButton("camera man for 400cen", "test", function()
-
-    local args = {
-	"Camera man",
-	0
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-
-end)
-Section:NewButton("chef clock", "test", function()
-
-    local args = {
-	"Clock Man",
-	0
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-
-end)
-Section:NewButton("skill sepaer carrier", "test", function()
-
-    game:GetService("ReplicatedStorage").SpeakerCarrier:FireServer()
-end)
-Section:NewButton("skill utsm", "test", function()
-
-    game:GetService("ReplicatedStorage").UpgradedTitanSpeakerSwing:FireServer()
-
-end)
-Section:NewButton("free over", "test", function()
-
-    workspace.Living.qoexjsz.Overcharge.OverchargeBool.Value = true
-end)
-
-Section:NewButton("Change mode head cctv normal", "test", function()
-workspace.Living.qoexjsz.ValuesFolder.Mode.Value = "Normal"
-end)
-Section:NewButton("bankai", "test", function()
-workspace.Living.qoexjsz.ValuesFolder.Mode.Value = "Bankai"
-end)
-Section:NewButton("p epd", "test", function()
-
-    local args = {
-	"Primera Espada",
-	0
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-
-end)
-
-Section:NewButton("epd", "test", function()
-
-    local args = {
-	"Espada #1",
-	0
-}
-game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
-
-end)
-
-local Tab = Window:NewTab("NO cd")
-
-local Section = Tab:NewSection("beta")
-
-Section:NewToggle("Doppelganger", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
-_G.LoopDoppelganger = true
-
-task.spawn(function()
-    while _G.LoopDoppelganger do
-        for i = 1, 10 do
-            if not _G.LoopDoppelganger then break end
-
-            remote:FireServer({
-                Skill = "Doppelganger"
-            })
-
-            task.wait(2)
-        end
-    end
-end)
-    else
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+-- รีเซ็ตตัวแปร Loop ทั้งหมด
 _G.LoopDoppelganger = false
-
-task.spawn(function()
-    while _G.LoopDoppelganger do
-        for i = 1, 10 do
-            if not _G.LoopDoppelganger then break end
-
-            remote:FireServer({
-                Skill = "Doppelganger"
-            })
-
-            task.wait(2)
-        end
-    end
-end)
-    end
-end)
-
-Section:NewToggle("BlisteringBlades", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
-_G.LoopBlisteringBlades = true
-
-task.spawn(function()
-    while _G.LoopBlisteringBlades do
-        for i = 1, 10 do
-            if not _G.LoopBlisteringBlades then break end
-
-            remote:FireServer({
-                Skill = "BlisteringBlades"
-            })
-            task.wait(0.1)
-        end
-    end
-end)
-    else
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
 _G.LoopBlisteringBlades = false
-
-task.spawn(function()
-    while _G.LoopBlisteringBlades do
-        for i = 1, 10 do
-            if not _G.LoopBlisteringBlades then break end
-
-            remote:FireServer({
-                Skill = "BlisteringBlades"
-            })
-            task.wait(0.1)
-        end
-    end
-end)
-    end
-end)
-
-Section:NewToggle("auto boss rush", "ToggleInfo", function(state)
-    if state then
-        _G.LoopBossRush = true
-
-task.spawn(function()
-    while _G.LoopBossRush do
-        game:GetService("ReplicatedStorage").Vote:FireServer("BossRush")
-        task.wait(0.1)
-    end
-end)
-    else
-        _G.LoopBossRush = false
-
-task.spawn(function()
-    while _G.LoopBossRush do
-        game:GetService("ReplicatedStorage").Vote:FireServer("BossRush")
-        task.wait(0.1)
-    end
-end)
-    end
-end)
-
-Section:NewToggle("dodge", "ToggleInfo", function(state)
-    if state then
-        _G.LoopTeleport = true
-
-task.spawn(function()
-    while _G.LoopTeleport do
-        game:GetService("ReplicatedStorage").PrimeraEspadaSet:FireServer({
-            Skill = "Teleport"
-        })
-        task.wait(0.1)
-    end
-end)
-    else
-        _G.LoopTeleport = false
-
-task.spawn(function()
-    while _G.LoopTeleport do
-        game:GetService("ReplicatedStorage").PrimeraEspadaSet:FireServer({
-            Skill = "Teleport"
-        })
-        task.wait(0.1)
-    end
-end)
-    end
-end)
-
-Section:NewToggle("auto ready", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").GetReadyRemote
-_G.LoopGetReady = true
-
-task.spawn(function()
-    while _G.LoopGetReady do
-        remote:FireServer("1", true)
-        task.wait(1)
-    end
-end)
-    else
-        local remote = game:GetService("ReplicatedStorage").GetReadyRemote
+_G.LoopBossRush = false
+_G.LoopTeleport = false
 _G.LoopGetReady = false
-
-task.spawn(function()
-    while _G.LoopGetReady do
-        remote:FireServer("1", true)
-        task.wait(1)
-    end
-end)
-    end
-end)
-
-Section:NewToggle("auto ready end", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").ModeResult
-_G.LoopModeResult = true
-
-task.spawn(function()
-    while _G.LoopModeResult do
-        remote:FireServer("Ready")
-        task.wait(1)
-    end
-end)
-    else
-        local remote = game:GetService("ReplicatedStorage").ModeResult
 _G.LoopModeResult = false
-
-task.spawn(function()
-    while _G.LoopModeResult do
-        remote:FireServer("Ready")
-        task.wait(1)
-    end
-end)
-    end
-end)
-
-Section:NewToggle("Armor2k 30res ", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").ShopSystem
-_G.LoopBuyArmor = true
-
-task.spawn(function()
-    while _G.LoopBuyArmor do
-        remote:FireServer("Buy", "Armor")
-        task.wait(2)
-    end
-end)
-    else
-        local remote = game:GetService("ReplicatedStorage").ShopSystem
 _G.LoopBuyArmor = false
+_G.LoopBlock1 = false
+_G.LoopBlock2 = false
 
-task.spawn(function()
-    while _G.LoopBuyArmor do
-        remote:FireServer("Buy", "Armor")
-        task.wait(2)
+local isOpen = true
+local currentTab = "SWAP CHAR"
+local boostSpeed = 1 -- ตัวคูณความเร็วหมุนแกนกลาง
+
+-- ฟังก์ชันช่วยหาโฟลเดอร์ตัวละครของผู้เล่นปัจจุบัน
+local function GetMyLiving()
+    local living = workspace:FindFirstChild("Living")
+    if living then
+        return living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")
     end
-end)
+    return nil
+end
+
+-- รายการปุ่มในแต่ละแท็บ
+local TabsData = {
+    ["SWAP CHAR"] = {
+        {Name = "HEAD CAPTAIN", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Head Captain Of The CCTV", 1)
+        end},
+        {Name = "FRED (CAM 3.0)", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Big Camera man 3.0", 0)
+        end},
+        {Name = "DARK SPEAKER", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Dark Speakerman", 3)
+        end},
+        {Name = "KAIJIN SKILL", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("HeadCaptainOfCCTVSet"):FireServer({Skill = "Kaijin"})
+        end},
+        {Name = "CAMERA MAN", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Camera man", 0)
+        end},
+        {Name = "CHEF CLOCK", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Clock Man", 0)
+        end},
+        {Name = "SPEAKER CARRIER", Type = "Button", Func = function()
+            ReplicatedStorage.SpeakerCarrier:FireServer()
+        end},
+        {Name = "UTSM SWING", Type = "Button", Func = function()
+            ReplicatedStorage.UpgradedTitanSpeakerSwing:FireServer()
+        end},
+        {Name = "FREE OVER", Type = "Button", Func = function()
+            local char = GetMyLiving()
+            if char and char:FindFirstChild("Overcharge") then
+                char.Overcharge.OverchargeBool.Value = true
+            end
+        end},
+        {Name = "MODE: NORMAL", Type = "Button", Func = function()
+            local char = GetMyLiving()
+            if char and char:FindFirstChild("ValuesFolder") then
+                char.ValuesFolder.Mode.Value = "Normal"
+            end
+        end},
+        {Name = "MODE: BANKAI", Type = "Button", Func = function()
+            local char = GetMyLiving()
+            if char and char:FindFirstChild("ValuesFolder") then
+                char.ValuesFolder.Mode.Value = "Bankai"
+            end
+        end},
+        {Name = "PRIMERA EPD", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Primera Espada", 0)
+        end},
+        {Name = "ESPADA #1", Type = "Button", Func = function()
+            ReplicatedStorage:WaitForChild("ForChangeCharacter"):FireServer("Espada #1", 0)
+        end},
+    },
+    ["NO CD / AUTO"] = {
+        {Name = "DOPPELGANGER", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopDoppelganger = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopDoppelganger do
+                        ReplicatedStorage.PrimeraEspadaSet:FireServer({Skill = "Doppelganger"})
+                        task.wait(2)
+                    end
+                end)
+            end
+        end},
+        {Name = "BLISTERING", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopBlisteringBlades = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopBlisteringBlades do
+                        ReplicatedStorage.PrimeraEspadaSet:FireServer({Skill = "BlisteringBlades"})
+                        task.wait(0.1)
+                    end
+                end)
+            end
+        end},
+        {Name = "BOSS RUSH", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopBossRush = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopBossRush do
+                        ReplicatedStorage.Vote:FireServer("BossRush")
+                        task.wait(0.1)
+                    end
+                end)
+            end
+        end},
+        {Name = "AUTO DODGE", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopTeleport = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopTeleport do
+                        ReplicatedStorage.PrimeraEspadaSet:FireServer({Skill = "Teleport"})
+                        task.wait(0.1)
+                    end
+                end)
+            end
+        end},
+        {Name = "AUTO READY", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopGetReady = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopGetReady do
+                        ReplicatedStorage.GetReadyRemote:FireServer("1", true)
+                        task.wait(1)
+                    end
+                end)
+            end
+        end},
+        {Name = "READY END", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopModeResult = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopModeResult do
+                        ReplicatedStorage.ModeResult:FireServer("Ready")
+                        task.wait(1)
+                    end
+                end)
+            end
+        end},
+        {Name = "ARMOR 2K", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopBuyArmor = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopBuyArmor do
+                        ReplicatedStorage.ShopSystem:FireServer("Buy", "Armor")
+                        task.wait(2)
+                    end
+                end)
+            end
+        end},
+        {Name = "BLOCK 1", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopBlock1 = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopBlock1 do
+                        ReplicatedStorage.PrimeraEspadaSet:FireServer({Skill = "Block"})
+                        task.wait()
+                    end
+                end)
+            end
+        end},
+        {Name = "BLOCK 2", Type = "Toggle", State = false, Func = function(state)
+            _G.LoopBlock2 = state
+            if state then
+                task.spawn(function()
+                    while _G.LoopBlock2 do
+                        ReplicatedStorage.PrimeraEspadaSet:FireServer({Skill = "BlockEnd"})
+                        task.wait(0.1)
+                    end
+                end)
+            end
+        end},
+        {Name = "LEAVE WAVE", Type = "Button", Func = function()
+            ReplicatedStorage.ReturnToLobby:FireServer()
+        end},
+    }
+}
+
+-- สร้าง ScreenGui หลัก
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "STBlockadeOrbitalUI"
+Gui.ResetOnSpawn = false
+Gui.Parent = CoreGui
+
+local Overlay = Instance.new("Frame", Gui)
+Overlay.Size = UDim2.fromScale(1, 1)
+Overlay.BackgroundColor3 = Color3.fromRGB(4, 4, 7)
+Overlay.BackgroundTransparency = 0.2
+Overlay.BorderSizePixel = 0
+Overlay.ClipsDescendants = true
+
+-- ==========================================
+-- เอฟเฟกต์ดาวสีขาวระยิบระยับรอบ UI (Starfield)
+-- ==========================================
+local StarsHolder = Instance.new("Frame", Overlay)
+StarsHolder.Size = UDim2.fromScale(1, 1)
+StarsHolder.BackgroundTransparency = 1
+StarsHolder.ZIndex = 1
+
+local StarsList = {}
+local starCount = 80 -- จำนวนดวงดาวรอบหน้าจอ
+
+for i = 1, starCount do
+    local size = math.random(2, 4)
+    local star = Instance.new("Frame", StarsHolder)
+    star.Size = UDim2.fromOffset(size, size)
+    star.Position = UDim2.fromScale(math.random(), math.random())
+    star.AnchorPoint = Vector2.new(0.5, 0.5)
+    star.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    star.BackgroundTransparency = math.random(15, 75) / 100
+    star.BorderSizePixel = 0
+    Instance.new("UICorner", star).CornerRadius = UDim.new(1, 0)
+
+    if size >= 3 then
+        local glow = Instance.new("UIStroke", star)
+        glow.Color = Color3.fromRGB(255, 255, 255)
+        glow.Transparency = 0.6
+        glow.Thickness = 1.5
     end
+
+    table.insert(StarsList, {
+        Obj = star,
+        SpeedX = (math.random(-10, 10) / 1000),
+        SpeedY = (math.random(-15, -3) / 1000),
+        TwinkleSpeed = math.random(2, 5),
+        Phase = math.random() * math.pi * 2
+    })
+end
+
+-- ==========================================
+-- ศูนย์กลางวงแหวนและกรอบสี่เหลี่ยมเรขาคณิต
+-- ==========================================
+local Center = Instance.new("Frame", Overlay)
+Center.Size = UDim2.fromOffset(500, 500)
+Center.Position = UDim2.fromScale(0.5, 0.5)
+Center.AnchorPoint = Vector2.new(0.5, 0.5)
+Center.BackgroundTransparency = 1
+Center.ZIndex = 2
+
+local function CreateRing(diameter, transparency, thickness)
+    local ring = Instance.new("Frame", Center)
+    ring.Size = UDim2.fromOffset(diameter, diameter)
+ring.Position = UDim2.fromScale(0.5, 0.5)
+ring.AnchorPoint = Vector2.new(0.5, 0.5)
+ring.BackgroundTransparency = 1
+Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
+local stroke = Instance.new("UIStroke", ring)
+stroke.Color = Color3.fromRGB(235, 235, 240)
+stroke.Transparency = transparency
+stroke.Thickness = thickness or 1
+return ring
+end
+local function CreateSquare(size, transparency, thickness, startAngle)
+local sq = Instance.new("Frame", Center)
+sq.Size = UDim2.fromOffset(size, size)
+sq.Position = UDim2.fromScale(0.5, 0.5)
+sq.AnchorPoint = Vector2.new(0.5, 0.5)
+sq.BackgroundTransparency = 1
+sq.Rotation = startAngle or 0
+local stroke = Instance.new("UIStroke", sq)
+stroke.Color = Color3.fromRGB(240, 240, 245)
+stroke.Transparency = transparency
+stroke.Thickness = thickness or 1
+return sq
+end
+CreateRing(115, 0.2, 1.5)
+CreateRing(135, 0.6, 1)
+CreateRing(260, 0.3, 1.2)
+CreateRing(420, 0.25, 1.5)
+CreateRing(560, 0.7, 1)
+CreateRing(720, 0.85, 1)
+-- สร้างสี่เหลี่ยมซ้อนกัน 4 ชั้น
+local SquareInner = CreateSquare(145, 0.45, 1.2, 0)
+local SquareMid1  = CreateSquare(185, 0.55, 1.0, 45)
+local SquareMid2  = CreateSquare(185, 0.65, 1.0, 0)
+local SquareOuter = CreateSquare(295, 0.75, 1.0, 22)
+-- คอนเทนเนอร์เก็บปุ่มรอบวงแหวน
+local NodesHolder = Instance.new("Frame", Center)
+NodesHolder.Size = UDim2.fromScale(1, 1)
+NodesHolder.BackgroundTransparency = 1
+NodesHolder.ZIndex = 3
+-- ปุ่มวงกลมตรงกลาง (กดเพื่อสลับหน้า SWAP CHAR / NO CD)
+local CoreBtn = Instance.new("TextButton", Center)
+CoreBtn.Size = UDim2.fromOffset(102, 102)
+CoreBtn.Position = UDim2.fromScale(0.5, 0.5)
+CoreBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+CoreBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+CoreBtn.BackgroundTransparency = 0.15
+CoreBtn.Text = ""
+CoreBtn.AutoButtonColor = false
+CoreBtn.ZIndex = 4
+Instance.new("UICorner", CoreBtn).CornerRadius = UDim.new(1, 0)
+local CoreStroke = Instance.new("UIStroke", CoreBtn)
+CoreStroke.Color = Color3.fromRGB(255, 255, 255)
+CoreStroke.Thickness = 1.5
+local SubTitle = Instance.new("TextLabel", CoreBtn)
+SubTitle.Size = UDim2.new(1, -10, 0, 14)
+SubTitle.Position = UDim2.new(0.5, 0, 0.3, 0)
+SubTitle.AnchorPoint = Vector2.new(0.5, 0.5)
+SubTitle.BackgroundTransparency = 1
+SubTitle.Font = Enum.Font.Code
+SubTitle.Text = "SWITCH TAB"
+SubTitle.TextColor3 = Color3.fromRGB(150, 150, 160)
+SubTitle.TextSize = 9
+local TabNameLabel = Instance.new("TextLabel", CoreBtn)
+TabNameLabel.Size = UDim2.new(1, -8, 0, 24)
+TabNameLabel.Position = UDim2.new(0.5, 0, 0.56, 0)
+TabNameLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+TabNameLabel.BackgroundTransparency = 1
+TabNameLabel.Font = Enum.Font.GothamBold
+TabNameLabel.Text = currentTab
+TabNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TabNameLabel.TextSize = 11
+-- ==========================================
+-- เอฟเฟกต์ตอนกดปุ่ม (Shockwave + Laser Beam + Overdrive Spin)
+-- ==========================================
+local function TriggerClickEffect(targetNode, isToggleOn)
+local effectColor = isToggleOn and Color3.fromRGB(80, 255, 160) or Color3.fromRGB(100, 210, 255)
+-- 1. คลื่นกระแทกวงแหวน (Shockwave) ขยายตัวจากตรงกลาง
+local wave = Instance.new("Frame", Center)
+wave.Size = UDim2.fromOffset(105, 105)
+wave.Position = UDim2.fromScale(0.5, 0.5)
+wave.AnchorPoint = Vector2.new(0.5, 0.5)
+wave.BackgroundTransparency = 1
+wave.ZIndex = 2
+Instance.new("UICorner", wave).CornerRadius = UDim.new(1, 0)
+local waveStroke = Instance.new("UIStroke", wave)
+waveStroke.Color = effectColor
+waveStroke.Thickness = 2.5
+waveStroke.Transparency = 0
+TweenService:Create(wave, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+Size = UDim2.fromOffset(480, 480)
+}):Play()
+TweenService:Create(waveStroke, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+Transparency = 1
+}):Play()
+Debris:AddItem(wave, 0.55)
+-- 2. เส้นเลเซอร์ยิงเชื่อมจากตรงกลางไปหาปุ่มที่กด
+if targetNode then
+local startPos = Vector2.new(250, 250)
+local endPos = Vector2.new(targetNode.Position.X.Offset + 250, targetNode.Position.Y.Offset + 250)
+local distance = (endPos - startPos).Magnitude
+local midPoint = (startPos + endPos) / 2
+local angle = math.deg(math.atan2(endPos.Y - startPos.Y, endPos.X - startPos.X))
+local beam = Instance.new("Frame", Center)
+beam.Size = UDim2.fromOffset(distance, 2)
+beam.Position = UDim2.fromOffset(midPoint.X, midPoint.Y)
+beam.AnchorPoint = Vector2.new(0.5, 0.5)
+beam.Rotation = angle
+beam.BackgroundColor3 = effectColor
+beam.BorderSizePixel = 0
+beam.ZIndex = 2
+TweenService:Create(beam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+BackgroundTransparency = 1,
+Size = UDim2.fromOffset(distance, 0)
+}):Play()
+Debris:AddItem(beam, 0.4)
+end
+-- 3. เร่งความเร็วสี่เหลี่ยมตรงกลาง (Overdrive Spin)
+boostSpeed = 6
+CoreStroke.Color = effectColor
+task.delay(0.4, function()
+boostSpeed = 1
+CoreStroke.Color = Color3.fromRGB(255, 255, 255)
 end)
-
-Section:NewToggle("1", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
-_G.LoopSlayTheHeaven = true
-
-task.spawn(function()
-    while _G.LoopSlayTheHeaven do
-        remote:FireServer({
-            Skill = "Block"
-        })
-        task.wait()
-    end
+end
+-- ฟังก์ชันสร้างปุ่มรอบวงกลมตามแท็บที่เลือก
+local function BuildNodes(tabName)
+for _, child in ipairs(NodesHolder:GetChildren()) do
+child:Destroy()
+end
+local items = TabsData[tabName]
+local radius = 210
+for i, item in ipairs(items) do
+local angle = ((i - 1) / #items) * (math.pi * 2) - (math.pi / 2)
+local x = math.cos(angle) * radius
+local y = math.sin(angle) * radius
+local Node = Instance.new("TextButton", NodesHolder)
+Node.Size = UDim2.fromOffset(14, 14)
+Node.Position = UDim2.new(0.5, x, 0.5, y)
+Node.AnchorPoint = Vector2.new(0.5, 0.5)
+Node.BackgroundColor3 = item.State and Color3.fromRGB(80, 255, 160) or Color3.fromRGB(255, 255, 255)
+Node.Text = ""
+Node.AutoButtonColor = false
+Instance.new("UICorner", Node).CornerRadius = UDim.new(1, 0)
+local Halo = Instance.new("Frame", Node)
+Halo.Size = UDim2.fromOffset(24, 24)
+Halo.Position = UDim2.fromScale(0.5, 0.5)
+Halo.AnchorPoint = Vector2.new(0.5, 0.5)
+Halo.BackgroundTransparency = 1
+Instance.new("UICorner", Halo).CornerRadius = UDim.new(1, 0)
+local HaloStroke = Instance.new("UIStroke", Halo)
+HaloStroke.Color = item.State and Color3.fromRGB(80, 255, 160) or Color3.fromRGB(255, 255, 255)
+HaloStroke.Transparency = item.State and 0.1 or 0.5
+HaloStroke.Thickness = 1
+local labelRadius = radius + 36
+local lx = math.cos(angle) * labelRadius
+local ly = math.sin(angle) * labelRadius
+local LabelBtn = Instance.new("TextButton", NodesHolder)
+LabelBtn.Size = UDim2.fromOffset(130, 22)
+LabelBtn.Position = UDim2.new(0.5, lx, 0.5, ly)
+LabelBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+LabelBtn.BackgroundTransparency = 1
+LabelBtn.Font = Enum.Font.Code
+LabelBtn.Text = item.Type == "Toggle" and (item.Name .. (item.State and " [ON]" or " [OFF]")) or item.Name
+LabelBtn.TextColor3 = item.State and Color3.fromRGB(80, 255, 160) or Color3.fromRGB(190, 190, 200)
+LabelBtn.TextSize = 11
+local function UpdateVisual(hovering)
+local activeColor = item.State and Color3.fromRGB(80, 255, 160) or (hovering and Color3.fromRGB(100, 210, 255) or Color3.fromRGB(255, 255, 255))
+TweenService:Create(Node, TweenInfo.new(0.18), {
+Size = (hovering or item.State) and UDim2.fromOffset(18, 18) or UDim2.fromOffset(14, 14),
+BackgroundColor3 = activeColor
+}):Play()
+TweenService:Create(Halo, TweenInfo.new(0.18), {
+Size = (hovering or item.State) and UDim2.fromOffset(30, 30) or UDim2.fromOffset(24, 24)
+}):Play()
+HaloStroke.Color = activeColor
+LabelBtn.TextColor3 = item.State and Color3.fromRGB(80, 255, 160) or (hovering and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(190, 190, 200))
+end
+local function OnClick()
+if item.Type == "Toggle" then
+item.State = not item.State
+LabelBtn.Text = item.Name .. (item.State and " [ON]" or " [OFF]")
+UpdateVisual(true)
+TriggerClickEffect(Node, item.State)
+item.Func(item.State)
+else
+Halo.Size = UDim2.fromOffset(42, 42)
+TweenService:Create(Halo, TweenInfo.new(0.3), {Size = UDim2.fromOffset(24, 24)}):Play()
+TriggerClickEffect(Node, false)
+item.Func()
+end
+end
+Node.MouseEnter:Connect(function() UpdateVisual(true) end)
+Node.MouseLeave:Connect(function() UpdateVisual(false) end)
+LabelBtn.MouseEnter:Connect(function() UpdateVisual(true) end)
+LabelBtn.MouseLeave:Connect(function() UpdateVisual(false) end)
+Node.MouseButton1Click:Connect(OnClick)
+LabelBtn.MouseButton1Click:Connect(OnClick)
+end
+end
+-- สลับแท็บเมื่อกดวงกลมตรงกลาง
+CoreBtn.MouseButton1Click:Connect(function()
+currentTab = (currentTab == "SWAP CHAR") and "NO CD / AUTO" or "SWAP CHAR"
+TabNameLabel.Text = currentTab
+BuildNodes(currentTab)
+TriggerClickEffect(nil, false)
+TweenService:Create(CoreBtn, TweenInfo.new(0.12), {Size = UDim2.fromOffset(110, 110)}):Play()
+task.wait(0.12)
+TweenService:Create(CoreBtn, TweenInfo.new(0.12), {Size = UDim2.fromOffset(102, 102)}):Play()
 end)
-    else
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
-_G.LoopSlayTheHeaven = false
-
-task.spawn(function()
-    while _G.LoopSlayTheHeaven do
-        remote:FireServer({
-            Skill = "Block"
-        })
-        task.wait()
-    end
+BuildNodes(currentTab)
+-- ปุ่มลอยเปิด-ปิด UI (สำหรับมือถือและ PC)
+local ToggleBtn = Instance.new("TextButton", Gui)
+ToggleBtn.Size = UDim2.fromOffset(44, 44)
+ToggleBtn.Position = UDim2.new(0, 20, 0.5, 0)
+ToggleBtn.AnchorPoint = Vector2.new(0, 0.5)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+ToggleBtn.Font = Enum.Font.Code
+ToggleBtn.Text = "◎"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 22
+ToggleBtn.Draggable = true
+ToggleBtn.ZIndex = 10
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(1, 0)
+local TStroke = Instance.new("UIStroke", ToggleBtn)
+TStroke.Color = Color3.fromRGB(255, 255, 255)
+TStroke.Thickness = 1.2
+local function ToggleMenu()
+isOpen = not isOpen
+Overlay.Visible = isOpen
+end
+ToggleBtn.MouseButton1Click:Connect(ToggleMenu)
+UserInputService.InputBegan:Connect(function(input, gp)
+if not gp and input.KeyCode == Enum.KeyCode.X then
+ToggleMenu()
+end
 end)
-    end
-end)
-
-Section:NewToggle("2", "ToggleInfo", function(state)
-    if state then
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
-_G.LoopSlayTheHeaven = true
-
-task.spawn(function()
-    while _G.LoopSlayTheHeaven do
-        remote:FireServer({
-            Skill = "BlockEnd"
-        })
-        task.wait(0.1)
-    end
-end)
-    else
-        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
-_G.LoopSlayTheHeaven = false
-
-task.spawn(function()
-    while _G.LoopSlayTheHeaven do
-        remote:FireServer({
-            Skill = "BlockEnd"
-        })
-        task.wait(0.1)
-    end
-end)
-    end
-end)
-
-Section:NewButton("leave wave", "test", function()
-
-    game:GetService("ReplicatedStorage").ReturnToLobby:FireServer()
-	
+-- ==========================================
+-- ลูปอนิเมชันหมุนสี่เหลี่ยม 4 ชั้น + ละอองดาววิบวับ
+-- ==========================================
+local elapsed = 0
+RunService.RenderStepped:Connect(function(dt)
+if not isOpen then return end
+elapsed = elapsed + dt
+-- หมุนกรอบสี่เหลี่ยม 4 ชิ้น สวนทางกันคนละความเร็ว + เร่งความเร็วตอนกดปุ่ม
+SquareInner.Rotation = (SquareInner.Rotation + dt * 18 * boostSpeed) % 360
+SquareMid1.Rotation  = (SquareMid1.Rotation - dt * 12 * boostSpeed) % 360
+SquareMid2.Rotation  = (SquareMid2.Rotation + dt * 9 * boostSpeed) % 360
+SquareOuter.Rotation = (SquareOuter.Rotation - dt * 5 * boostSpeed) % 360
+-- อัปเดตตำแหน่งและความสว่างของดวงดาวรอบ UI
+for _, s in ipairs(StarsList) do
+local pos = s.Obj.Position
+local nx = (pos.X.Scale + s.SpeedX * dt) % 1
+local ny = (pos.Y.Scale + s.SpeedY * dt) % 1
+s.Obj.Position = UDim2.fromScale(nx, ny)
+local alpha = 0.35 + 0.45 * math.sin(elapsed * s.TwinkleSpeed + s.Phase)
+s.Obj.BackgroundTransparency = math.clamp(alpha, 0.1, 0.9)
+end
 end)
