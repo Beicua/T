@@ -94,6 +94,17 @@ Section:NewButton("p epd", "test", function()
 game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
 
 end)
+
+Section:NewButton("epd", "test", function()
+
+    local args = {
+	"Espada #1",
+	0
+}
+game:GetService("ReplicatedStorage"):WaitForChild("ForChangeCharacter"):FireServer(unpack(args))
+
+end)
+
 local Tab = Window:NewTab("NO cd")
 
 local Section = Tab:NewSection("beta")
@@ -292,7 +303,7 @@ end)
     end
 end)
 
-Section:NewToggle("Slayheven", "ToggleInfo", function(state)
+Section:NewToggle("1", "ToggleInfo", function(state)
     if state then
         local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
 _G.LoopSlayTheHeaven = true
@@ -300,9 +311,9 @@ _G.LoopSlayTheHeaven = true
 task.spawn(function()
     while _G.LoopSlayTheHeaven do
         remote:FireServer({
-            Skill = "JudgementCut"
+            Skill = "Block"
         })
-        task.wait(1)
+        task.wait()
     end
 end)
     else
@@ -312,9 +323,37 @@ _G.LoopSlayTheHeaven = false
 task.spawn(function()
     while _G.LoopSlayTheHeaven do
         remote:FireServer({
-            Skill = "JudgementCut"
+            Skill = "Block"
         })
-        task.wait(1)
+        task.wait()
+    end
+end)
+    end
+end)
+
+Section:NewToggle("2", "ToggleInfo", function(state)
+    if state then
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopSlayTheHeaven = true
+
+task.spawn(function()
+    while _G.LoopSlayTheHeaven do
+        remote:FireServer({
+            Skill = "BlockEnd"
+        })
+        task.wait(0.1)
+    end
+end)
+    else
+        local remote = game:GetService("ReplicatedStorage").PrimeraEspadaSet
+_G.LoopSlayTheHeaven = false
+
+task.spawn(function()
+    while _G.LoopSlayTheHeaven do
+        remote:FireServer({
+            Skill = "BlockEnd"
+        })
+        task.wait(0.1)
     end
 end)
     end
@@ -325,4 +364,3 @@ Section:NewButton("leave wave", "test", function()
     game:GetService("ReplicatedStorage").ReturnToLobby:FireServer()
 	
 end)
-
