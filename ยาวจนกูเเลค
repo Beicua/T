@@ -2,9 +2,21 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
+
+local function SafeCloneRef(serviceName)
+	local svc = game:GetService(serviceName)
+	if type(cloneref) == "function" then
+		local ok, res = pcall(cloneref, svc)
+		if ok and res then
+			return res
+		end
+	end
+	return svc
+end
+
+local CoreGui = SafeCloneRef("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 
 -- ลบ UI เก่าหากรันซ้ำ
@@ -23,10 +35,72 @@ _G.LoopBuyArmor = false
 _G.LoopBlock1 = false
 _G.LoopBlock2 = false
 
--- ตัวแปรระบบ Network Ping (500ms ถึง 5000ms)
-local lagEnabled = false
-local currentPingMs = 500
-local lastPingApplyStatus = "IDLE"
+-- คืนค่า Gravity เผื่อค้างจาก TIME SLOW ก่อนหน้า
+if _G.BaseGravity then
+	pcall(function()
+		workspace.Gravity = _G.BaseGravity
+	end)
+end
+
+-- ตัวแปรระบบ GODMODE (เช็ก % เลือดแล้วรีเซ็ตตัวละคร)
+local godmodeEnabled = false
+local hpThreshold = 0.70 -- เริ่มต้น 70% (รองรับ 0.80, 0.70, 0.50)
+local isRefreshing = false
+local lastResetTick = 0
+local resetCooldown = 1.5
+
+local function BreakCharacterJoints()
+	local char = LocalPlayer and LocalPlayer.Character
+	if not char then
+		warn("[GODMODE] ไม่พบ Character")
+		return false
+	end
+
+	local ok = pcall(function()
+		char:BreakJoints()
+	end)
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		pcall(function()
+			hum.Health = 0
+		end)
+	end
+
+	return ok
+end
+
+local function RefreshCharacter()
+	if isRefreshing then return end
+	local char = LocalPlayer and LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local oldCF = hrp and hrp.CFrame
+
+	isRefreshing = true
+	lastResetTick = tick()
+	BreakCharacterJoints()
+
+	task.spawn(function()
+		local newChar = LocalPlayer.CharacterAdded:Wait()
+		local newRoot = newChar:WaitForChild("HumanoidRootPart", 8)
+		if oldCF and newRoot then
+			task.wait(0.15)
+			pcall(function()
+				newRoot.CFrame = oldCF
+			end)
+		end
+		isRefreshing = false
+	end)
+end
+
+local function GetHpRatio()
+	local char = LocalPlayer and LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.MaxHealth <= 0 then
+		return nil
+	end
+	return math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+end
 
 local function SafeFireRemote(remoteName, ...)
 	local args = { ... }
@@ -38,36 +112,9 @@ local function SafeFireRemote(remoteName, ...)
 	end
 end
 
-local function ApplyNetworkPing(enabled, pingMs)
-	local lagSeconds = enabled and math.clamp(pingMs / 1000, 0, 10) or 0
-	local ok = pcall(function()
-		if typeof(settings) == "function" then
-			local netSettings = settings():FindFirstChild("Network") or settings().Network
-			if netSettings then
-				netSettings.IncomingReplicationLag = lagSeconds
-			end
-		end
-	end)
-	lastPingApplyStatus = ok and (enabled and ("LAG " .. pingMs .. "ms") or "NORMAL") or "UNSUPPORTED"
-	return ok
-end
-
-local function GetRealPingMs()
-	local ok, val = pcall(function()
-		return LocalPlayer:GetNetworkPing()
-	end)
-	if ok and type(val) == "number" then
-		return math.round(val * 1000)
-	end
-	return 0
-end
-
--- รีเซ็ตปิงกลับเป็นปกติเผื่อค้างจากรอบก่อน
-ApplyNetworkPing(false, 0)
-
 local isOpen = true
 local isSwitchingTab = false
-local tabOrder = { "SWAP CHAR", "NO CD / AUTO", "FAKE PING" }
+local tabOrder = { "SWAP CHAR", "NO CD / AUTO", "GODMODE" }
 local currentTabIndex = 1
 local currentTab = tabOrder[currentTabIndex]
 local boostSpeed = 1
@@ -219,30 +266,30 @@ local TabsData = {
 			SafeFireRemote("ReturnToLobby")
 		end },
 	},
-	["FAKE PING"] = {
-		{ Name = "NETWORK PING", Type = "Toggle", State = false, IsPingToggle = true, Func = function(state)
-			lagEnabled = state
-			ApplyNetworkPing(lagEnabled, currentPingMs)
+	["GODMODE"] = {
+		{ Name = "GODMODE", Type = "Toggle", State = false, Func = function(state)
+			godmodeEnabled = state
+			print(string.format("[GODMODE] %s (Threshold: %d%%)", state and "ON" or "OFF", math.round(hpThreshold * 100)))
 		end },
-		{ Name = "RESET PING", Type = "Button", Func = function()
-			lagEnabled = false
-			for _, item in ipairs(TabsData["FAKE PING"]) do
-				if item.IsPingToggle then
-					item.State = false
-				end
-			end
-			ApplyNetworkPing(false, 0)
+		{ Name = "HP 80% RESET", Type = "Button", Threshold = 0.80, Func = function()
+			hpThreshold = 0.80
+			print("[GODMODE] Set threshold -> 80%")
 		end },
-		{ Name = "500 MS", Type = "PingOption", PingValue = 500 },
-		{ Name = "1000 MS", Type = "PingOption", PingValue = 1000 },
-		{ Name = "1500 MS", Type = "PingOption", PingValue = 1500 },
-		{ Name = "2000 MS", Type = "PingOption", PingValue = 2000 },
-		{ Name = "2500 MS", Type = "PingOption", PingValue = 2500 },
-		{ Name = "3000 MS", Type = "PingOption", PingValue = 3000 },
-		{ Name = "3500 MS", Type = "PingOption", PingValue = 3500 },
-		{ Name = "4000 MS", Type = "PingOption", PingValue = 4000 },
-		{ Name = "4500 MS", Type = "PingOption", PingValue = 4500 },
-		{ Name = "5000 MS", Type = "PingOption", PingValue = 5000 },
+		{ Name = "HP 70% RESET", Type = "Button", Threshold = 0.70, Func = function()
+			hpThreshold = 0.70
+			print("[GODMODE] Set threshold -> 70%")
+		end },
+		{ Name = "HP 50% RESET", Type = "Button", Threshold = 0.50, Func = function()
+			hpThreshold = 0.50
+			print("[GODMODE] Set threshold -> 50%")
+		end },
+		{ Name = "RESET CHAR", Type = "Button", Func = function()
+			lastResetTick = tick()
+			BreakCharacterJoints()
+		end },
+		{ Name = "REFRESH (RE)", Type = "Button", Func = function()
+			RefreshCharacter()
+		end },
 	},
 }
 
@@ -376,15 +423,15 @@ TabNameLabel.Text = currentTab
 TabNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 TabNameLabel.TextSize = 11
 
-local PingStatusLabel = Instance.new("TextLabel", CoreBtn)
-PingStatusLabel.Size = UDim2.new(1, -8, 0, 16)
-PingStatusLabel.Position = UDim2.new(0.5, 0, 0.76, 0)
-PingStatusLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-PingStatusLabel.BackgroundTransparency = 1
-PingStatusLabel.Font = Enum.Font.Code
-PingStatusLabel.Text = "PING: 0ms"
-PingStatusLabel.TextColor3 = Color3.fromRGB(130, 220, 255)
-PingStatusLabel.TextSize = 9
+local HpLabel = Instance.new("TextLabel", CoreBtn)
+HpLabel.Size = UDim2.new(1, -8, 0, 16)
+HpLabel.Position = UDim2.new(0.5, 0, 0.76, 0)
+HpLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+HpLabel.BackgroundTransparency = 1
+HpLabel.Font = Enum.Font.Code
+HpLabel.Text = "HP: --%"
+HpLabel.TextColor3 = Color3.fromRGB(130, 220, 255)
+HpLabel.TextSize = 9
 
 local function TriggerClickEffect(targetNode, isToggleOn)
 	local effectColor = isToggleOn and Color3.fromRGB(80, 255, 160) or Color3.fromRGB(100, 210, 255)
@@ -447,27 +494,24 @@ local function BuildNodes(tabName)
 
 	local items = TabsData[tabName]
 	local radius = 210
-	local allUpdaters = {}
+	local updaters = {}
 
 	for i, item in ipairs(items) do
 		local angle = ((i - 1) / #items) * (math.pi * 2) - (math.pi / 2)
 		local x = math.cos(angle) * radius
 		local y = math.sin(angle) * radius
 
-		local isSelectedPing = (item.Type == "PingOption" and currentPingMs == item.PingValue)
-		local isActive = item.State or isSelectedPing
-
 		local Node = Instance.new("TextButton", NodesHolder)
-		Node.Size = UDim2.fromOffset(isActive and 18 or 14, isActive and 18 or 14)
+		Node.Size = UDim2.fromOffset(item.State and 18 or 14, item.State and 18 or 14)
 		Node.Position = UDim2.new(0.5, x, 0.5, y)
 		Node.AnchorPoint = Vector2.new(0.5, 0.5)
-		Node.BackgroundColor3 = isActive and (item.Type == "PingOption" and Color3.fromRGB(100, 210, 255) or Color3.fromRGB(80, 255, 160)) or Color3.fromRGB(255, 255, 255)
+		Node.BackgroundColor3 = item.State and Color3.fromRGB(80, 255, 160) or Color3.fromRGB(255, 255, 255)
 		Node.Text = ""
 		Node.AutoButtonColor = false
 		Instance.new("UICorner", Node).CornerRadius = UDim.new(1, 0)
 
 		local Halo = Instance.new("Frame", Node)
-		Halo.Size = UDim2.fromOffset(isActive and 30 or 24, isActive and 30 or 24)
+		Halo.Size = UDim2.fromOffset(item.State and 30 or 24, item.State and 30 or 24)
 		Halo.Position = UDim2.fromScale(0.5, 0.5)
 		Halo.AnchorPoint = Vector2.new(0.5, 0.5)
 		Halo.BackgroundTransparency = 1
@@ -475,7 +519,7 @@ local function BuildNodes(tabName)
 
 		local HaloStroke = Instance.new("UIStroke", Halo)
 		HaloStroke.Color = Node.BackgroundColor3
-		HaloStroke.Transparency = isActive and 0.1 or 0.5
+		HaloStroke.Transparency = item.State and 0.1 or 0.5
 		HaloStroke.Thickness = 1
 
 		local labelRadius = radius + 36
@@ -491,67 +535,43 @@ local function BuildNodes(tabName)
 		LabelBtn.TextSize = 11
 
 		local function UpdateVisual(hovering)
-			local currentlySelectedPing = (item.Type == "PingOption" and currentPingMs == item.PingValue)
-			local active = item.State or currentlySelectedPing
-			local activeColor = Color3.fromRGB(255, 255, 255)
-
-			if item.State then
-				activeColor = Color3.fromRGB(80, 255, 160)
-			elseif currentlySelectedPing or hovering then
-				activeColor = Color3.fromRGB(100, 210, 255)
-			end
-
+			local isSelectedThreshold = (item.Threshold ~= nil and math.abs(item.Threshold - hpThreshold) < 0.001)
+			local active = (item.State == true) or isSelectedThreshold
+			local color = active and Color3.fromRGB(80, 255, 160) or (hovering and Color3.fromRGB(100, 210, 255) or Color3.fromRGB(255, 255, 255))
 			if item.Type == "Toggle" then
-				LabelBtn.Text = item.Name .. (item.State and " [ON]" or " [OFF]")
-			elseif item.Type == "PingOption" then
-				LabelBtn.Text = currentlySelectedPing and ("► " .. item.Name) or item.Name
+				LabelBtn.Text = item.Name .. (active and " [ON]" or " [OFF]")
 			else
-				LabelBtn.Text = item.Name
+				LabelBtn.Text = isSelectedThreshold and ("► " .. item.Name) or item.Name
 			end
-
 			TweenService:Create(Node, TweenInfo.new(0.18), {
 				Size = (hovering or active) and UDim2.fromOffset(18, 18) or UDim2.fromOffset(14, 14),
-				BackgroundColor3 = activeColor,
+				BackgroundColor3 = color,
 			}):Play()
 			TweenService:Create(Halo, TweenInfo.new(0.18), {
 				Size = (hovering or active) and UDim2.fromOffset(30, 30) or UDim2.fromOffset(24, 24),
 			}):Play()
-
-			HaloStroke.Color = activeColor
-			LabelBtn.TextColor3 = active and activeColor or (hovering and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(190, 190, 200))
+			HaloStroke.Color = color
+			LabelBtn.TextColor3 = active and color or (hovering and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(190, 190, 200))
 		end
 
 		UpdateVisual(false)
-		table.insert(allUpdaters, UpdateVisual)
+		table.insert(updaters, UpdateVisual)
 
 		local function OnClick()
 			if item.Type == "Toggle" then
 				item.State = not item.State
 				TriggerClickEffect(Node, item.State)
 				item.Func(item.State)
-				for _, updater in ipairs(allUpdaters) do
-					updater(false)
-				end
-				UpdateVisual(true)
-			elseif item.Type == "PingOption" then
-				currentPingMs = item.PingValue
-				if lagEnabled then
-					ApplyNetworkPing(true, currentPingMs)
-				end
-				TriggerClickEffect(Node, false)
-				for _, updater in ipairs(allUpdaters) do
-					updater(false)
-				end
-				UpdateVisual(true)
 			else
 				Halo.Size = UDim2.fromOffset(42, 42)
 				TweenService:Create(Halo, TweenInfo.new(0.3), { Size = UDim2.fromOffset(24, 24) }):Play()
 				TriggerClickEffect(Node, false)
 				item.Func()
-				for _, updater in ipairs(allUpdaters) do
-					updater(false)
-				end
 			end
+			for _, fn in ipairs(updaters) do
+				fn(false)
+			end
+			UpdateVisual(true)
 		end
 
 		Node.MouseEnter:Connect(function() UpdateVisual(true) end)
@@ -616,21 +636,39 @@ UserInputService.InputBegan:Connect(function(input, gp)
 end)
 
 local elapsed = 0
-local pingAccum = 0
+local hpAccum = 0
 
 RunService.RenderStepped:Connect(function(dt)
 	elapsed = elapsed + dt
-	pingAccum = pingAccum + dt
+	hpAccum = hpAccum + dt
 
-	if pingAccum >= 0.5 then
-		pingAccum = 0
-		local realPing = GetRealPingMs()
-		if lagEnabled then
-			PingStatusLabel.Text = "LAG " .. currentPingMs .. "ms"
-			PingStatusLabel.TextColor3 = Color3.fromRGB(80, 255, 160)
+	if hpAccum >= 0.1 then
+		hpAccum = 0
+		local ratio = GetHpRatio()
+		if ratio then
+			local pct = math.round(ratio * 100)
+			local targetPct = math.round(hpThreshold * 100)
+			if isRefreshing then
+				HpLabel.Text = "REFRESHING..."
+				HpLabel.TextColor3 = Color3.fromRGB(255, 190, 80)
+			elseif godmodeEnabled then
+				HpLabel.Text = string.format("HP:%d%% <%d%%", pct, targetPct)
+				HpLabel.TextColor3 = (ratio <= hpThreshold) and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(80, 255, 160)
+			else
+				HpLabel.Text = string.format("HP: %d%%", pct)
+				HpLabel.TextColor3 = Color3.fromRGB(130, 220, 255)
+			end
+
+			if godmodeEnabled and not isRefreshing and ratio > 0 and ratio <= hpThreshold then
+				if (tick() - lastResetTick) >= resetCooldown then
+					lastResetTick = tick()
+					print(string.format("[GODMODE] HP %d%% <= %d%% -> BreakJoints()", pct, targetPct))
+					BreakCharacterJoints()
+				end
+			end
 		else
-			PingStatusLabel.Text = "PING: " .. realPing .. "ms"
-			PingStatusLabel.TextColor3 = Color3.fromRGB(130, 220, 255)
+			HpLabel.Text = "HP: --%"
+			HpLabel.TextColor3 = Color3.fromRGB(160, 160, 170)
 		end
 	end
 
