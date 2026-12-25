@@ -34,8 +34,9 @@ _G.LoopModeResult = false
 _G.LoopBuyArmor = false
 _G.LoopBlock1 = false
 _G.LoopBlock2 = false
+_G.LoopStaminaLock = false
 
--- คืนค่า Gravity เผื่อค้างจาก TIME SLOW ก่อนหน้า
+-- คืนค่า Gravity เผื่อค้างจากรอบก่อนหน้า
 if _G.BaseGravity then
 	pcall(function()
 		workspace.Gravity = _G.BaseGravity
@@ -48,6 +49,75 @@ local hpThreshold = 0.70 -- เริ่มต้น 70% (รองรับ 0.8
 local isRefreshing = false
 local lastResetTick = 0
 local resetCooldown = 1.5
+
+-- ตัวแปรคีย์ลัดสกิล SirenTitanSet
+local sirenKeyEnabled = true
+local sirenCooldown = 0.25
+local sirenLastFire = {}
+local SirenKeybinds = {
+	[Enum.KeyCode.Q] = "CresentSlash",
+	[Enum.KeyCode.U] = "Leap",
+	[Enum.KeyCode.N] = "SoulPunch",
+}
+
+local function FireSirenSkill(skillName)
+	if not sirenKeyEnabled then return end
+	local now = os.clock()
+	if sirenLastFire[skillName] and (now - sirenLastFire[skillName]) < sirenCooldown then
+		return
+	end
+	sirenLastFire[skillName] = now
+
+	local args = {
+		[1] = {
+			Skill = skillName,
+		},
+		n = 1,
+	}
+
+	local remote = ReplicatedStorage:FindFirstChild("SirenTitanSet", true)
+	if remote and remote:IsA("RemoteEvent") then
+		pcall(function()
+			remote:FireServer(unpack(args, 1, args.n or #args))
+		end)
+	end
+end
+
+local function GetMyLiving()
+	local living = workspace:FindFirstChild("Living")
+	if living and LocalPlayer then
+		return living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")
+	end
+	return nil
+end
+
+local function GetStaminaSystem()
+	local char = GetMyLiving()
+	local valuesFolder = char and char:FindFirstChild("ValuesFolder")
+	local stamina = valuesFolder and valuesFolder:FindFirstChild("Stamina")
+	return stamina and stamina:FindFirstChild("StaminaSystem") or nil
+end
+
+local function ApplyStaminaAttributes(loopSpeed, perTimes, waitCD)
+	local staminaSys = GetStaminaSystem()
+	if not staminaSys then
+		warn("[STAMINA] ไม่พบ StaminaSystem")
+		return false
+	end
+
+	local ok, err = pcall(function()
+		staminaSys:SetAttribute("LoopSpeed", loopSpeed)
+		staminaSys:SetAttribute("PerTimes", perTimes)
+		staminaSys:SetAttribute("WaitCD", waitCD)
+	end)
+
+	if ok then
+		print(string.format("[STAMINA] Set LoopSpeed=%.2f, PerTimes=%s, WaitCD=%.2f", loopSpeed, tostring(perTimes), waitCD))
+	else
+		warn("[STAMINA] SetAttribute failed:", tostring(err))
+	end
+	return ok
+end
 
 local function BreakCharacterJoints()
 	local char = LocalPlayer and LocalPlayer.Character
@@ -114,18 +184,10 @@ end
 
 local isOpen = true
 local isSwitchingTab = false
-local tabOrder = { "SWAP CHAR", "NO CD / AUTO", "GODMODE" }
+local tabOrder = { "SWAP CHAR", "NO CD / AUTO", "GODMODE", "STAMINA" }
 local currentTabIndex = 1
 local currentTab = tabOrder[currentTabIndex]
 local boostSpeed = 1
-
-local function GetMyLiving()
-	local living = workspace:FindFirstChild("Living")
-	if living and LocalPlayer then
-		return living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")
-	end
-	return nil
-end
 
 local function StartToggleLoop(flagKey, delaySec, actionFn)
 	task.spawn(function()
@@ -289,6 +351,27 @@ local TabsData = {
 		end },
 		{ Name = "REFRESH (RE)", Type = "Button", Func = function()
 			RefreshCharacter()
+		end },
+	},
+	["STAMINA"] = {
+		{ Name = "APPLY STAMINA", Type = "Button", Func = function()
+			ApplyStaminaAttributes(0.05, 4, 1.5)
+		end },
+		{ Name = "LOCK STAMINA", Type = "Toggle", State = false, Func = function(state)
+			_G.LoopStaminaLock = state
+			if state then
+				ApplyStaminaAttributes(0.05, 4, 1.5)
+				StartToggleLoop("LoopStaminaLock", 0.5, function()
+					ApplyStaminaAttributes(0.05, 4, 1.5)
+				end)
+			end
+		end },
+		{ Name = "RESET ATTR", Type = "Button", Func = function()
+			ApplyStaminaAttributes(1, 5, 4)
+		end },
+		{ Name = "SIREN KEYS", Type = "Toggle", State = true, Func = function(state)
+			sirenKeyEnabled = state
+			print("[SIREN KEYS] " .. (state and "ON (Q/U/N)" or "OFF"))
 		end },
 	},
 }
@@ -629,9 +712,17 @@ local function ToggleMenu()
 end
 
 ToggleBtn.MouseButton1Click:Connect(ToggleMenu)
+
+-- รวม InputBegan ไว้จุดเดียว: K เปิด/ปิด UI, Q/U/N ยิงสกิล SirenTitanSet
 UserInputService.InputBegan:Connect(function(input, gp)
-	if not gp and input.KeyCode == Enum.KeyCode.X then
+	if gp then return end
+	if input.KeyCode == Enum.KeyCode.K then
 		ToggleMenu()
+		return
+	end
+	local skillName = SirenKeybinds[input.KeyCode]
+	if skillName then
+		FireSirenSkill(skillName)
 	end
 end)
 
