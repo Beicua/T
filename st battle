@@ -19,9 +19,15 @@ end
 local CoreGui = SafeCloneRef("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 
+if not LocalPlayer then
+	warn("[UI] LocalPlayer not ready")
+	return
+end
+
 -- ลบ UI เก่าหากรันซ้ำ
-if CoreGui:FindFirstChild("STBlockadeOrbitalUI") then
-	CoreGui.STBlockadeOrbitalUI:Destroy()
+local oldGui = CoreGui:FindFirstChild("STBlockadeOrbitalUI")
+if oldGui then
+	oldGui:Destroy()
 end
 
 -- รีเซ็ตตัวแปร Loop ทั้งหมด
@@ -34,7 +40,9 @@ _G.LoopModeResult = false
 _G.LoopBuyArmor = false
 _G.LoopBlock1 = false
 _G.LoopBlock2 = false
+_G.LoopCoreBurst = false
 _G.LoopStaminaLock = false
+_G.ForceTimerZero = false
 
 -- คืนค่า Gravity เผื่อค้างจากรอบก่อนหน้า
 if _G.BaseGravity then
@@ -43,22 +51,50 @@ if _G.BaseGravity then
 	end)
 end
 
--- ตัวแปรระบบ GODMODE (เช็ก % เลือดแล้วรีเซ็ตตัวละคร)
+-- ตัวแปรระบบ GODMODE
 local godmodeEnabled = false
-local hpThreshold = 0.70 -- เริ่มต้น 70% (รองรับ 0.80, 0.70, 0.50)
+local hpThreshold = 0.70
 local isRefreshing = false
 local lastResetTick = 0
 local resetCooldown = 1.5
 
 -- ตัวแปรคีย์ลัดสกิล SirenTitanSet
 local sirenKeyEnabled = true
-local sirenCooldown = 0.25
+local sirenCooldown = 0.1
 local sirenLastFire = {}
 local SirenKeybinds = {
 	[Enum.KeyCode.Q] = "CresentSlash",
 	[Enum.KeyCode.U] = "Leap",
 	[Enum.KeyCode.N] = "SoulPunch",
 }
+
+local function GetSirenRemote()
+	local remote = ReplicatedStorage:FindFirstChild("SirenTitanSet", true)
+	if remote and remote:IsA("RemoteEvent") then
+		return remote
+	end
+	return nil
+end
+
+local function FireSirenBurst(skillName, times)
+	local remote = GetSirenRemote()
+	if not remote then
+		warn("[SIREN] ไม่พบ RemoteEvent: SirenTitanSet")
+		return
+	end
+	local count = math.max(tonumber(times) or 1, 1)
+	for _ = 1, count do
+		local args = {
+			[1] = {
+				Skill = skillName,
+			},
+			n = 1,
+		}
+		pcall(function()
+			remote:FireServer(unpack(args, 1, args.n or #args))
+		end)
+	end
+end
 
 local function FireSirenSkill(skillName)
 	if not sirenKeyEnabled then return end
@@ -67,29 +103,73 @@ local function FireSirenSkill(skillName)
 		return
 	end
 	sirenLastFire[skillName] = now
-
-	local args = {
-		[1] = {
-			Skill = skillName,
-		},
-		n = 1,
-	}
-
-	local remote = ReplicatedStorage:FindFirstChild("SirenTitanSet", true)
-	if remote and remote:IsA("RemoteEvent") then
-		pcall(function()
-			remote:FireServer(unpack(args, 1, args.n or #args))
-		end)
-	end
+	FireSirenBurst(skillName, 1)
 end
 
 local function GetMyLiving()
 	local living = workspace:FindFirstChild("Living")
-	if living and LocalPlayer then
+	if living then
 		return living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")
 	end
 	return nil
 end
+
+-- บังคับรีเซ็ตเฉพาะลูก Timer ที่เป็น ValueBase ใต้ CooldownFolder (คุมเปิด-ปิดด้วย _G.ForceTimerZero)
+local watchedTimers = setmetatable({}, { __mode = "k" })
+
+local function ZeroTimerValue(obj)
+	if not obj or not obj:IsA("ValueBase") then return end
+	if obj:IsA("BoolValue") then
+		if obj.Value ~= false then
+			pcall(function() obj.Value = false end)
+		end
+	elseif obj:IsA("NumberValue") or obj:IsA("IntValue") then
+		if obj.Value ~= 0 then
+			pcall(function() obj.Value = 0 end)
+		end
+	end
+end
+
+local function BindTimerWatch(obj)
+	if watchedTimers[obj] or not obj:IsA("ValueBase") then return end
+	watchedTimers[obj] = true
+	obj:GetPropertyChangedSignal("Value"):Connect(function()
+		if not _G.ForceTimerZero then return end
+		ZeroTimerValue(obj)
+	end)
+end
+
+local function SyncCooldownTimers(cdFolder)
+	if not cdFolder or not _G.ForceTimerZero then return end
+	for _, desc in ipairs(cdFolder:GetDescendants()) do
+		if desc.Name == "Timer" and desc:IsA("ValueBase") then
+			ZeroTimerValue(desc)
+			BindTimerWatch(desc)
+		end
+	end
+end
+
+local function SyncAllCooldownTimers()
+	if not _G.ForceTimerZero then return end
+	local char = GetMyLiving() or LocalPlayer.Character
+	if not char then return end
+	SyncCooldownTimers(char:FindFirstChild("CooldownFolder"))
+end
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+	if not _G.ForceTimerZero then return end
+	local cdFolder = char:WaitForChild("CooldownFolder", 10)
+	SyncCooldownTimers(cdFolder)
+end)
+
+task.spawn(function()
+	while true do
+		if _G.ForceTimerZero then
+			SyncAllCooldownTimers()
+		end
+		task.wait(0.1)
+	end
+end)
 
 local function GetStaminaSystem()
 	local char = GetMyLiving()
@@ -111,16 +191,14 @@ local function ApplyStaminaAttributes(loopSpeed, perTimes, waitCD)
 		staminaSys:SetAttribute("WaitCD", waitCD)
 	end)
 
-	if ok then
-		print(string.format("[STAMINA] Set LoopSpeed=%.2f, PerTimes=%s, WaitCD=%.2f", loopSpeed, tostring(perTimes), waitCD))
-	else
+	if not ok then
 		warn("[STAMINA] SetAttribute failed:", tostring(err))
 	end
 	return ok
 end
 
 local function BreakCharacterJoints()
-	local char = LocalPlayer and LocalPlayer.Character
+	local char = LocalPlayer.Character
 	if not char then
 		warn("[GODMODE] ไม่พบ Character")
 		return false
@@ -142,7 +220,7 @@ end
 
 local function RefreshCharacter()
 	if isRefreshing then return end
-	local char = LocalPlayer and LocalPlayer.Character
+	local char = LocalPlayer.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	local oldCF = hrp and hrp.CFrame
 
@@ -151,20 +229,33 @@ local function RefreshCharacter()
 	BreakCharacterJoints()
 
 	task.spawn(function()
-		local newChar = LocalPlayer.CharacterAdded:Wait()
-		local newRoot = newChar:WaitForChild("HumanoidRootPart", 8)
-		if oldCF and newRoot then
-			task.wait(0.15)
-			pcall(function()
-				newRoot.CFrame = oldCF
-			end)
+		local newChar
+		local conn
+		conn = LocalPlayer.CharacterAdded:Connect(function(c)
+			newChar = c
+		end)
+
+		local waited = 0
+		while not newChar and waited < 8 do
+			waited = waited + task.wait(0.1)
+		end
+		if conn then conn:Disconnect() end
+
+		if newChar then
+			local newRoot = newChar:WaitForChild("HumanoidRootPart", 5)
+			if oldCF and newRoot then
+				task.wait(0.15)
+				pcall(function()
+					newRoot.CFrame = oldCF
+				end)
+			end
 		end
 		isRefreshing = false
 	end)
 end
 
 local function GetHpRatio()
-	local char = LocalPlayer and LocalPlayer.Character
+	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not hum or hum.MaxHealth <= 0 then
 		return nil
@@ -191,9 +282,10 @@ local boostSpeed = 1
 
 local function StartToggleLoop(flagKey, delaySec, actionFn)
 	task.spawn(function()
+		local waitTime = math.max(tonumber(delaySec) or 0.1, 0.03)
 		while _G[flagKey] do
-			actionFn()
-			task.wait(delaySec)
+			pcall(actionFn)
+			task.wait(waitTime)
 		end
 	end)
 end
@@ -236,13 +328,13 @@ local TabsData = {
 			local char = GetMyLiving()
 			local folder = char and char:FindFirstChild("ValuesFolder")
 			local mode = folder and folder:FindFirstChild("Mode")
-			if mode then mode.Value = "Normal" end
+			if mode and mode:IsA("ValueBase") then mode.Value = "Normal" end
 		end },
 		{ Name = "MODE: BANKAI", Type = "Button", Func = function()
 			local char = GetMyLiving()
 			local folder = char and char:FindFirstChild("ValuesFolder")
 			local mode = folder and folder:FindFirstChild("Mode")
-			if mode then mode.Value = "Bankai" end
+			if mode and mode:IsA("ValueBase") then mode.Value = "Bankai" end
 		end },
 		{ Name = "PRIMERA EPD", Type = "Button", Func = function()
 			SafeFireRemote("ForChangeCharacter", "Primera Espada", 0)
@@ -324,6 +416,20 @@ local TabsData = {
 				end)
 			end
 		end },
+		{ Name = "COREBURST SPAM", Type = "Toggle", State = false, Func = function(state)
+			_G.LoopCoreBurst = state
+			if state then
+				StartToggleLoop("LoopCoreBurst", 0.05, function()
+					FireSirenBurst("CoreBurst", 1)
+				end)
+			end
+		end },
+		{ Name = "NO CD TIMER", Type = "Toggle", State = false, Func = function(state)
+			_G.ForceTimerZero = state
+			if state then
+				SyncAllCooldownTimers()
+			end
+		end },
 		{ Name = "LEAVE WAVE", Type = "Button", Func = function()
 			SafeFireRemote("ReturnToLobby")
 		end },
@@ -331,19 +437,15 @@ local TabsData = {
 	["GODMODE"] = {
 		{ Name = "GODMODE", Type = "Toggle", State = false, Func = function(state)
 			godmodeEnabled = state
-			print(string.format("[GODMODE] %s (Threshold: %d%%)", state and "ON" or "OFF", math.round(hpThreshold * 100)))
 		end },
 		{ Name = "HP 80% RESET", Type = "Button", Threshold = 0.80, Func = function()
 			hpThreshold = 0.80
-			print("[GODMODE] Set threshold -> 80%")
 		end },
 		{ Name = "HP 70% RESET", Type = "Button", Threshold = 0.70, Func = function()
 			hpThreshold = 0.70
-			print("[GODMODE] Set threshold -> 70%")
 		end },
 		{ Name = "HP 50% RESET", Type = "Button", Threshold = 0.50, Func = function()
 			hpThreshold = 0.50
-			print("[GODMODE] Set threshold -> 50%")
 		end },
 		{ Name = "RESET CHAR", Type = "Button", Func = function()
 			lastResetTick = tick()
@@ -371,7 +473,6 @@ local TabsData = {
 		end },
 		{ Name = "SIREN KEYS", Type = "Toggle", State = true, Func = function(state)
 			sirenKeyEnabled = state
-			print("[SIREN KEYS] " .. (state and "ON (Q/U/N)" or "OFF"))
 		end },
 	},
 }
@@ -605,12 +706,12 @@ local function BuildNodes(tabName)
 		HaloStroke.Transparency = item.State and 0.1 or 0.5
 		HaloStroke.Thickness = 1
 
-		local labelRadius = radius + 36
+		local labelRadius = radius + 42
 		local lx = math.cos(angle) * labelRadius
 		local ly = math.sin(angle) * labelRadius
 
 		local LabelBtn = Instance.new("TextButton", NodesHolder)
-		LabelBtn.Size = UDim2.fromOffset(145, 22)
+		LabelBtn.Size = UDim2.fromOffset(170, 22)
 		LabelBtn.Position = UDim2.new(0.5, lx, 0.5, ly)
 		LabelBtn.AnchorPoint = Vector2.new(0.5, 0.5)
 		LabelBtn.BackgroundTransparency = 1
@@ -644,12 +745,12 @@ local function BuildNodes(tabName)
 			if item.Type == "Toggle" then
 				item.State = not item.State
 				TriggerClickEffect(Node, item.State)
-				item.Func(item.State)
+				pcall(item.Func, item.State)
 			else
 				Halo.Size = UDim2.fromOffset(42, 42)
 				TweenService:Create(Halo, TweenInfo.new(0.3), { Size = UDim2.fromOffset(24, 24) }):Play()
 				TriggerClickEffect(Node, false)
-				item.Func()
+				pcall(item.Func)
 			end
 			for _, fn in ipairs(updaters) do
 				fn(false)
@@ -713,7 +814,6 @@ end
 
 ToggleBtn.MouseButton1Click:Connect(ToggleMenu)
 
--- รวม InputBegan ไว้จุดเดียว: K เปิด/ปิด UI, Q/U/N ยิงสกิล SirenTitanSet
 UserInputService.InputBegan:Connect(function(input, gp)
 	if gp then return end
 	if input.KeyCode == Enum.KeyCode.K then
@@ -753,7 +853,6 @@ RunService.RenderStepped:Connect(function(dt)
 			if godmodeEnabled and not isRefreshing and ratio > 0 and ratio <= hpThreshold then
 				if (tick() - lastResetTick) >= resetCooldown then
 					lastResetTick = tick()
-					print(string.format("[GODMODE] HP %d%% <= %d%% -> BreakJoints()", pct, targetPct))
 					BreakCharacterJoints()
 				end
 			end
