@@ -1,66 +1,7 @@
-local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
-_G.ForceTimerZero = true
-
-local watched = setmetatable({}, { __mode = "k" })
-
-local function GetLivingChar()
-	local living = workspace:FindFirstChild("Living")
-	return (living and LocalPlayer and (living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")))
-		or (LocalPlayer and LocalPlayer.Character)
-end
-
-local function ZeroTimerValue(obj)
-	if not obj:IsA("ValueBase") then return end
-	if obj:IsA("BoolValue") then
-		if obj.Value ~= false then
-			pcall(function() obj.Value = false end)
-		end
-	elseif obj:IsA("NumberValue") or obj:IsA("IntValue") then
-		if obj.Value ~= 0 then
-			pcall(function() obj.Value = 0 end)
-		end
-	end
-end
-
-local function BindTimerWatch(obj)
-	if watched[obj] or not obj:IsA("ValueBase") then return end
-	watched[obj] = true
-
-	obj:GetPropertyChangedSignal("Value"):Connect(function()
-		if not _G.ForceTimerZero then return end
-		ZeroTimerValue(obj)
-	end)
-end
-
-local function SyncTimers(cdFolder)
-	if not cdFolder then return end
-	for _, desc in ipairs(cdFolder:GetDescendants()) do
-		if desc.Name == "Timer" and desc:IsA("ValueBase") then
-			ZeroTimerValue(desc)
-			BindTimerWatch(desc)
-		end
-	end
-end
-
-local function SyncAll()
-	local char = GetLivingChar()
-	if not char then return end
-	SyncTimers(char:FindFirstChild("CooldownFolder"))
-end
-
-SyncAll()
-
-if LocalPlayer then
-	LocalPlayer.CharacterAdded:Connect(function(char)
-		local cdFolder = char:WaitForChild("CooldownFolder", 10)
-		SyncTimers(cdFolder)
-	end)
-end
-
-task.spawn(function()
-	while _G.ForceTimerZero do
-		SyncAll()
-		task.wait(0.1)
-	end
-end)
+local args = {
+	[1] = {
+		Skill = "CoreBurst"
+	},
+	n = 1,
+}
+game:GetService("ReplicatedStorage").SirenTitanSet:FireServer(unpack(args, 1, args.n or #args))
