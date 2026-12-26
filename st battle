@@ -24,13 +24,12 @@ if not LocalPlayer then
 	return
 end
 
--- ลบ UI เก่าหากรันซ้ำ
 local oldGui = CoreGui:FindFirstChild("STBlockadeOrbitalUI")
 if oldGui then
 	oldGui:Destroy()
 end
 
--- รีเซ็ตตัวแปร Loop ทั้งหมด
+-- รีเซ็ตตัวแปร Loop
 _G.LoopDoppelganger = false
 _G.LoopBlisteringBlades = false
 _G.LoopBossRush = false
@@ -44,21 +43,18 @@ _G.LoopCoreBurst = false
 _G.LoopStaminaLock = false
 _G.ForceTimerZero = false
 
--- คืนค่า Gravity เผื่อค้างจากรอบก่อนหน้า
 if _G.BaseGravity then
 	pcall(function()
 		workspace.Gravity = _G.BaseGravity
 	end)
 end
 
--- ตัวแปรระบบ GODMODE
 local godmodeEnabled = false
 local hpThreshold = 0.70
 local isRefreshing = false
 local lastResetTick = 0
 local resetCooldown = 1.5
 
--- ตัวแปรคีย์ลัดสกิล SirenTitanSet
 local sirenKeyEnabled = true
 local sirenCooldown = 0.1
 local sirenLastFire = {}
@@ -68,31 +64,30 @@ local SirenKeybinds = {
 	[Enum.KeyCode.N] = "SoulPunch",
 }
 
-local function GetSirenRemote()
-	local remote = ReplicatedStorage:FindFirstChild("SirenTitanSet", true)
-	if remote and remote:IsA("RemoteEvent") then
-		return remote
+local function FindAllSirenRemotes()
+	local found = {}
+	for _, inst in ipairs(ReplicatedStorage:GetDescendants()) do
+		if inst:IsA("RemoteEvent") and inst.Name == "SirenTitanSet" then
+			table.insert(found, inst)
+		end
 	end
-	return nil
+	return found
 end
 
 local function FireSirenBurst(skillName, times)
-	local remote = GetSirenRemote()
-	if not remote then
+	local remotes = FindAllSirenRemotes()
+	if #remotes == 0 then
 		warn("[SIREN] ไม่พบ RemoteEvent: SirenTitanSet")
 		return
 	end
 	local count = math.max(tonumber(times) or 1, 1)
 	for _ = 1, count do
-		local args = {
-			[1] = {
-				Skill = skillName,
-			},
-			n = 1,
-		}
-		pcall(function()
-			remote:FireServer(unpack(args, 1, args.n or #args))
-		end)
+		local payload = { Skill = skillName }
+		for _, remote in ipairs(remotes) do
+			pcall(function()
+				remote:FireServer(payload)
+			end)
+		end
 	end
 end
 
@@ -109,9 +104,11 @@ end
 local function GetMyLiving()
 	local living = workspace:FindFirstChild("Living")
 	if living then
-		return living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")
+		return living:FindFirstChild(LocalPlayer.Name)
+			or living:FindFirstChild("qoexjsz")
+			or LocalPlayer.Character
 	end
-	return nil
+	return LocalPlayer.Character
 end
 
 -- บังคับรีเซ็ตเฉพาะลูก Timer ที่เป็น ValueBase ใต้ CooldownFolder (คุมเปิด-ปิดด้วย _G.ForceTimerZero)
@@ -151,15 +148,18 @@ end
 
 local function SyncAllCooldownTimers()
 	if not _G.ForceTimerZero then return end
-	local char = GetMyLiving() or LocalPlayer.Character
+	local char = GetMyLiving()
 	if not char then return end
 	SyncCooldownTimers(char:FindFirstChild("CooldownFolder"))
 end
 
 LocalPlayer.CharacterAdded:Connect(function(char)
-	if not _G.ForceTimerZero then return end
-	local cdFolder = char:WaitForChild("CooldownFolder", 10)
-	SyncCooldownTimers(cdFolder)
+	task.spawn(function()
+		local cdFolder = char:WaitForChild("CooldownFolder", 10)
+		if _G.ForceTimerZero and cdFolder then
+			SyncCooldownTimers(cdFolder)
+		end
+	end)
 end)
 
 task.spawn(function()
@@ -230,8 +230,7 @@ local function RefreshCharacter()
 
 	task.spawn(function()
 		local newChar
-		local conn
-		conn = LocalPlayer.CharacterAdded:Connect(function(c)
+		local conn = LocalPlayer.CharacterAdded:Connect(function(c)
 			newChar = c
 		end)
 
@@ -265,11 +264,12 @@ end
 
 local function SafeFireRemote(remoteName, ...)
 	local args = { ... }
-	local remote = ReplicatedStorage:FindFirstChild(remoteName, true)
-	if remote and remote:IsA("RemoteEvent") then
-		pcall(function()
-			remote:FireServer(unpack(args))
-		end)
+	for _, inst in ipairs(ReplicatedStorage:GetDescendants()) do
+		if inst:IsA("RemoteEvent") and inst.Name == remoteName then
+			pcall(function()
+				inst:FireServer(unpack(args))
+			end)
+		end
 	end
 end
 
@@ -282,7 +282,7 @@ local boostSpeed = 1
 
 local function StartToggleLoop(flagKey, delaySec, actionFn)
 	task.spawn(function()
-		local waitTime = math.max(tonumber(delaySec) or 0.1, 0.03)
+		local waitTime = math.max(tonumber(delaySec) or 0.1, 0.05)
 		while _G[flagKey] do
 			pcall(actionFn)
 			task.wait(waitTime)
@@ -419,7 +419,7 @@ local TabsData = {
 		{ Name = "COREBURST SPAM", Type = "Toggle", State = false, Func = function(state)
 			_G.LoopCoreBurst = state
 			if state then
-				StartToggleLoop("LoopCoreBurst", 0.05, function()
+				StartToggleLoop("LoopCoreBurst", 0.12, function()
 					FireSirenBurst("CoreBurst", 1)
 				end)
 			end
