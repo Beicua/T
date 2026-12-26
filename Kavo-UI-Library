@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local remote = ReplicatedStorage:FindFirstChild("SirenTitanSet", true)
 
 if remote and remote:IsA("RemoteEvent") then
-	for i = 1, 100 do
+	for i = 1, 5 do
 		local args = {
 			[1] = {
 				Skill = "CoreBurst",
