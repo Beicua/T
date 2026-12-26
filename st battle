@@ -111,37 +111,52 @@ local function GetMyLiving()
 	return LocalPlayer.Character
 end
 
--- บังคับรีเซ็ตเฉพาะลูก Timer ที่เป็น ValueBase ใต้ CooldownFolder (คุมเปิด-ปิดด้วย _G.ForceTimerZero)
-local watchedTimers = setmetatable({}, { __mode = "k" })
+-- บังคับรีเซ็ตเฉพาะลูก Timer (ValueBase) และ BoolValue ที่มีคำว่า cooldown ใต้ CooldownFolder
+local watchedCooldownObjs = setmetatable({}, { __mode = "k" })
 
-local function ZeroTimerValue(obj)
-	if not obj or not obj:IsA("ValueBase") then return end
-	if obj:IsA("BoolValue") then
+local function IsCooldownBool(obj)
+	if not obj or not obj:IsA("BoolValue") then return false end
+	local n = string.lower(obj.Name)
+	return string.find(n, "cooldown", 1, true) ~= nil
+end
+
+local function ZeroCooldownObj(obj)
+	if not obj then return end
+	if obj.Name == "Timer" and obj:IsA("ValueBase") then
+		if obj:IsA("BoolValue") then
+			if obj.Value ~= false then
+				pcall(function() obj.Value = false end)
+			end
+		elseif obj:IsA("NumberValue") or obj:IsA("IntValue") then
+			if obj.Value ~= 0 then
+				pcall(function() obj.Value = 0 end)
+			end
+		end
+	elseif IsCooldownBool(obj) then
 		if obj.Value ~= false then
 			pcall(function() obj.Value = false end)
-		end
-	elseif obj:IsA("NumberValue") or obj:IsA("IntValue") then
-		if obj.Value ~= 0 then
-			pcall(function() obj.Value = 0 end)
 		end
 	end
 end
 
-local function BindTimerWatch(obj)
-	if watchedTimers[obj] or not obj:IsA("ValueBase") then return end
-	watchedTimers[obj] = true
+local function BindCooldownWatch(obj)
+	if watchedCooldownObjs[obj] then return end
+	if not ((obj.Name == "Timer" and obj:IsA("ValueBase")) or IsCooldownBool(obj)) then
+		return
+	end
+	watchedCooldownObjs[obj] = true
 	obj:GetPropertyChangedSignal("Value"):Connect(function()
 		if not _G.ForceTimerZero then return end
-		ZeroTimerValue(obj)
+		ZeroCooldownObj(obj)
 	end)
 end
 
-local function SyncCooldownTimers(cdFolder)
+local function SyncCooldownFolder(cdFolder)
 	if not cdFolder or not _G.ForceTimerZero then return end
 	for _, desc in ipairs(cdFolder:GetDescendants()) do
-		if desc.Name == "Timer" and desc:IsA("ValueBase") then
-			ZeroTimerValue(desc)
-			BindTimerWatch(desc)
+		if (desc.Name == "Timer" and desc:IsA("ValueBase")) or IsCooldownBool(desc) then
+			ZeroCooldownObj(desc)
+			BindCooldownWatch(desc)
 		end
 	end
 end
@@ -150,14 +165,14 @@ local function SyncAllCooldownTimers()
 	if not _G.ForceTimerZero then return end
 	local char = GetMyLiving()
 	if not char then return end
-	SyncCooldownTimers(char:FindFirstChild("CooldownFolder"))
+	SyncCooldownFolder(char:FindFirstChild("CooldownFolder"))
 end
 
 LocalPlayer.CharacterAdded:Connect(function(char)
 	task.spawn(function()
 		local cdFolder = char:WaitForChild("CooldownFolder", 10)
 		if _G.ForceTimerZero and cdFolder then
-			SyncCooldownTimers(cdFolder)
+			SyncCooldownFolder(cdFolder)
 		end
 	end)
 end)
