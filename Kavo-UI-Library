@@ -1,6 +1,6 @@
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
-_G.ForceCooldownZero = true
+_G.ForceTimerZero = true
 
 local watched = setmetatable({}, { __mode = "k" })
 
@@ -10,7 +10,8 @@ local function GetLivingChar()
 		or (LocalPlayer and LocalPlayer.Character)
 end
 
-local function ZeroValue(obj)
+local function ZeroTimerValue(obj)
+	if not obj:IsA("ValueBase") then return end
 	if obj:IsA("BoolValue") then
 		if obj.Value ~= false then
 			pcall(function() obj.Value = false end)
@@ -22,52 +23,30 @@ local function ZeroValue(obj)
 	end
 end
 
-local function ZeroTimerAttrs(inst)
-	for attrName, val in pairs(inst:GetAttributes()) do
-		if type(val) == "number" and val ~= 0 and (string.find(string.lower(attrName), "timer") or string.find(string.lower(attrName), "cd") or string.find(string.lower(attrName), "cooldown")) then
-			pcall(function() inst:SetAttribute(attrName, 0) end)
-		end
-	end
-end
-
-local function BindWatch(obj)
-	if watched[obj] then return end
+local function BindTimerWatch(obj)
+	if watched[obj] or not obj:IsA("ValueBase") then return end
 	watched[obj] = true
 
-	if obj:IsA("BoolValue") or obj:IsA("NumberValue") or obj:IsA("IntValue") then
-		obj:GetPropertyChangedSignal("Value"):Connect(function()
-			if not _G.ForceCooldownZero then return end
-			if obj:IsA("BoolValue") and obj.Value == true then
-				pcall(function() obj.Value = false end)
-			elseif (obj:IsA("NumberValue") or obj:IsA("IntValue")) and obj.Value ~= 0 then
-				pcall(function() obj.Value = 0 end)
-			end
-		end)
-	end
+	obj:GetPropertyChangedSignal("Value"):Connect(function()
+		if not _G.ForceTimerZero then return end
+		ZeroTimerValue(obj)
+	end)
 end
 
-local function SyncCooldownFolder(cdFolder)
+local function SyncTimers(cdFolder)
 	if not cdFolder then return end
-
 	for _, desc in ipairs(cdFolder:GetDescendants()) do
-		local nameLower = string.lower(desc.Name)
-		local parentLower = desc.Parent and string.lower(desc.Parent.Name) or ""
-		local isCdRelated = string.find(nameLower, "cooldown")
-			or string.find(nameLower, "timer")
-			or string.find(parentLower, "cooldown")
-
-		if isCdRelated then
-			ZeroValue(desc)
-			BindWatch(desc)
+		if desc.Name == "Timer" and desc:IsA("ValueBase") then
+			ZeroTimerValue(desc)
+			BindTimerWatch(desc)
 		end
-		ZeroTimerAttrs(desc)
 	end
 end
 
 local function SyncAll()
 	local char = GetLivingChar()
 	if not char then return end
-	SyncCooldownFolder(char:FindFirstChild("CooldownFolder"))
+	SyncTimers(char:FindFirstChild("CooldownFolder"))
 end
 
 SyncAll()
@@ -75,12 +54,12 @@ SyncAll()
 if LocalPlayer then
 	LocalPlayer.CharacterAdded:Connect(function(char)
 		local cdFolder = char:WaitForChild("CooldownFolder", 10)
-		SyncCooldownFolder(cdFolder)
+		SyncTimers(cdFolder)
 	end)
 end
 
 task.spawn(function()
-	while _G.ForceCooldownZero do
+	while _G.ForceTimerZero do
 		SyncAll()
 		task.wait(0.1)
 	end
