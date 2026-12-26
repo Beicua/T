@@ -1,7 +1,18 @@
-local args = {
-	[1] = {
-		Skill = "CoreBurst"
-	},
-	n = 1,
-}
-game:GetService("ReplicatedStorage").SirenTitanSet:FireServer(unpack(args, 1, args.n or #args))
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local remote = ReplicatedStorage:FindFirstChild("SirenTitanSet", true)
+
+if remote and remote:IsA("RemoteEvent") then
+	for i = 1, 100 do
+		local args = {
+			[1] = {
+				Skill = "CoreBurst",
+			},
+			n = 1,
+		}
+		pcall(function()
+			remote:FireServer(unpack(args, 1, args.n or #args))
+		end)
+	end
+else
+	warn("[SIREN] ไม่พบ RemoteEvent: SirenTitanSet")
+end
