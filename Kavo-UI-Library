@@ -1,63 +1,87 @@
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
 local LocalPlayer = Players.LocalPlayer
-_G.ForceCooldownFalse = true
+_G.ForceCooldownZero = true
 
 local watched = setmetatable({}, { __mode = "k" })
 
 local function GetLivingChar()
 	local living = workspace:FindFirstChild("Living")
-	local char = (living and LocalPlayer and (living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")))
+	return (living and LocalPlayer and (living:FindFirstChild(LocalPlayer.Name) or living:FindFirstChild("qoexjsz")))
 		or (LocalPlayer and LocalPlayer.Character)
-	return char
 end
 
-local function ForceCooldownFalseInFolder(folder)
-	if not folder then return end
-	for _, obj in ipairs(folder:GetDescendants()) do
-		if obj:IsA("BoolValue") and string.find(string.lower(obj.Name), "cooldown") then
-			if obj.Value ~= false then
-				pcall(function()
-					obj.Value = false
-				end)
-			end
-			if not watched[obj] then
-				watched[obj] = true
-				obj:GetPropertyChangedSignal("Value"):Connect(function()
-					if _G.ForceCooldownFalse and obj.Value == true then
-						pcall(function()
-							obj.Value = false
-						end)
-					end
-				end)
-			end
+local function ZeroValue(obj)
+	if obj:IsA("BoolValue") then
+		if obj.Value ~= false then
+			pcall(function() obj.Value = false end)
+		end
+	elseif obj:IsA("NumberValue") or obj:IsA("IntValue") then
+		if obj.Value ~= 0 then
+			pcall(function() obj.Value = 0 end)
 		end
 	end
 end
 
-local function SyncAllCooldowns()
-	local char = GetLivingChar()
-	if not char then return end
-	local cdFolder = char:FindFirstChild("CooldownFolder")
-	ForceCooldownFalseInFolder(cdFolder)
+local function ZeroTimerAttrs(inst)
+	for attrName, val in pairs(inst:GetAttributes()) do
+		if type(val) == "number" and val ~= 0 and (string.find(string.lower(attrName), "timer") or string.find(string.lower(attrName), "cd") or string.find(string.lower(attrName), "cooldown")) then
+			pcall(function() inst:SetAttribute(attrName, 0) end)
+		end
+	end
 end
 
--- รันครั้งแรกทันที
-SyncAllCooldowns()
+local function BindWatch(obj)
+	if watched[obj] then return end
+	watched[obj] = true
 
--- ดักตอนตัวละครเกิดใหม่
+	if obj:IsA("BoolValue") or obj:IsA("NumberValue") or obj:IsA("IntValue") then
+		obj:GetPropertyChangedSignal("Value"):Connect(function()
+			if not _G.ForceCooldownZero then return end
+			if obj:IsA("BoolValue") and obj.Value == true then
+				pcall(function() obj.Value = false end)
+			elseif (obj:IsA("NumberValue") or obj:IsA("IntValue")) and obj.Value ~= 0 then
+				pcall(function() obj.Value = 0 end)
+			end
+		end)
+	end
+end
+
+local function SyncCooldownFolder(cdFolder)
+	if not cdFolder then return end
+
+	for _, desc in ipairs(cdFolder:GetDescendants()) do
+		local nameLower = string.lower(desc.Name)
+		local parentLower = desc.Parent and string.lower(desc.Parent.Name) or ""
+		local isCdRelated = string.find(nameLower, "cooldown")
+			or string.find(nameLower, "timer")
+			or string.find(parentLower, "cooldown")
+
+		if isCdRelated then
+			ZeroValue(desc)
+			BindWatch(desc)
+		end
+		ZeroTimerAttrs(desc)
+	end
+end
+
+local function SyncAll()
+	local char = GetLivingChar()
+	if not char then return end
+	SyncCooldownFolder(char:FindFirstChild("CooldownFolder"))
+end
+
+SyncAll()
+
 if LocalPlayer then
 	LocalPlayer.CharacterAdded:Connect(function(char)
 		local cdFolder = char:WaitForChild("CooldownFolder", 10)
-		ForceCooldownFalseInFolder(cdFolder)
+		SyncCooldownFolder(cdFolder)
 	end)
 end
 
--- ลูปเช็กซ้ำเผื่อมี BoolValue โผล่มาทีหลัง
 task.spawn(function()
-	while _G.ForceCooldownFalse do
-		SyncAllCooldowns()
-		task.wait(0.25)
+	while _G.ForceCooldownZero do
+		SyncAll()
+		task.wait(0.1)
 	end
 end)
